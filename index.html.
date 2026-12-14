@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8dce8">
+<title>Tile Time</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff7fa;color:#554653;font-family:Arial,sans-serif}
+header{padding:17px;text-align:center;background:#f8dce8;border-bottom:3px solid #edc2d4}
+header h1{margin:0;color:#a75e7d;font-size:30px}
+header p{margin:5px 0 0;font-size:12px;letter-spacing:2px}
+main{padding:14px;max-width:700px;margin:auto}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+button{border:0;border-radius:14px;padding:12px 15px;background:#e9dff7;color:#66517f;font-weight:bold;font-size:14px}
+button:disabled{opacity:.4}
+.table{position:relative;background:#a9cbb5;border:9px solid #f2c9d9;border-radius:30px;min-height:440px;padding:15px;box-shadow:0 5px 15px #d9c2cc}
+.seat{text-align:center;font-size:12px;font-weight:bold;color:#426c54}
+.top{margin-bottom:12px}
+.sides{display:flex;justify-content:space-between;align-items:center;min-height:170px}
+.side{writing-mode:vertical-rl;background:#f8e8ef;border-radius:12px;padding:12px;color:#98617a}
+.center{background:#d5e6d8;border:2px dashed #779c82;border-radius:22px;text-align:center;padding:25px 10px;min-width:125px}
+.center strong{display:block;font-size:18px;color:#527b60}
+.center small{display:block;margin-top:7px}
+.bottom{margin-top:14px}
+.rack{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.tile{width:39px;height:54px;background:#fffdfb;border:1px solid #dfd3d8;border-radius:6px;box-shadow:0 3px 0 #d9cbd1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:bold;color:#555;font-size:18px;cursor:pointer;user-select:none}
+.tile small{font-size:8px;color:#9b8290}
+.tile.selected{transform:translateY(-9px);border:2px solid #d36e9b;background:#fff0f6}
+.tile.red{color:#cf6676}.tile.green{color:#438d6a}.tile.blue{color:#6484bd}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:15px 0}
+.actions button.primary{background:#d77da2;color:white}
+.status{text-align:center;min-height:22px;font-size:13px;color:#79596b}
+.discards{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:10px;min-height:30px}
+.discards .tile{width:29px;height:39px;font-size:14px}
+footer{text-align:center;padding:20px;color:#a28b98;font-size:11px}
+@media(max-width:390px){.tile{width:34px;height:49px}.table{padding:10px}.center{min-width:105px;padding:18px 5px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Tile Time</h1>
+<p>YOUR TABLE. YOUR TILES. YOUR TIME.</p>
+</header>
+<main>
+<div class="toolbar">
+<strong>Practice Table</strong>
+<button onclick="newGame()">New Hand ↻</button>
+</div>
+<div class="table">
+<div class="seat top">NORTH PLAYER</div>
+<div class="sides">
+<div class="side">WEST PLAYER</div>
+<div class="center">
+<strong>Tile Time</strong>
+<small>Discard Garden</small>
+<div class="discards" id="discards"></div>
+</div>
+<div class="side">EAST PLAYER</div>
+</div>
+<div class="seat bottom">YOUR RACK · SOUTH</div>
+<div class="rack" id="rack"></div>
+</div>
+<div class="status" id="status">Choose a tile, then discard it.</div>
+<div class="actions">
+<button class="primary" onclick="drawTile()">Draw Tile</button>
+<button onclick="discardTile()">Discard Selected</button>
+<button onclick="sortHand()">Sort Tiles</button>
+</div>
+<footer>Tile Time · American Mahjong practice prototype</footer>
+</main>
+<script>
+const faces=[
+["1","CRAK","red"],["2","CRAK","red"],["3","CRAK","red"],
+["4","CRAK","red"],["5","CRAK","red"],["6","CRAK","red"],
+["7","CRAK","red"],["8","CRAK","red"],["9","CRAK","red"],
+["1","BAM","green"],["2","BAM","green"],["3","BAM","green"],
+["4","BAM","green"],["5","BAM","green"],["6","BAM","green"],
+["7","BAM","green"],["8","BAM","green"],["9","BAM","green"],
+["1","DOT","blue"],["2","DOT","blue"],["3","DOT","blue"],
+["4","DOT","blue"],["5","DOT","blue"],["6","DOT","blue"],
+["7","DOT","blue"],["8","DOT","blue"],["9","DOT","blue"],
+["N","WIND","blue"],["S","WIND","blue"],["E","WIND","blue"],["W","WIND","blue"],
+["RED","DRAGON","red"],["GREEN","DRAGON","green"],["WHITE","DRAGON","blue"],
+["★","FLOWER","red"],["★","JOKER","red"]
+];
+let hand=[],wall=[],discards=[],selected=-1;
+function shuffle(a){return a.sort(()=>Math.random()-.5)}
+function newGame(){
+wall=shuffle([...faces,...faces,...faces,...faces]);
+hand=wall.splice(0,13);discards=[];selected=-1;
+render();say("New hand started! Select a tile.");
+}
+function render(){
+const rack=document.getElementById("rack");
+rack.innerHTML="";
+hand.forEach((t,i)=>{
+let el=document.createElement("div");
+el.className="tile "+t[2]+(selected===i?" selected":"");
+el.innerHTML=t[0]+"<small>"+t[1]+"</small>";
+el.onclick=()=>{selected=i;render()};
+rack.appendChild(el);
+});
+document.getElementById("discards").innerHTML=discards.slice(-8).map(t=>'<div class="tile '+t[2]+'">'+t[0]+'</div>').join("");
+}
+function say(s){document.getElementById("status").textContent=s}
+function drawTile(){
+if(!wall.length){say("The wall is empty. Start a new hand!");return}
+if(hand.length>=14){say("Discard a tile before drawing again.");return}
+hand.push(wall.pop());selected=-1;render();say("Tile drawn! Choose one to discard.");
+}
+function discardTile(){
+if(selected<0){say("Tap a tile in your rack first.");return}
+discards.push(hand.splice(selected,1)[0]);selected=-1;render();say("Tile discarded!");
+}
+function sortHand(){
+hand.sort((a,b)=>a[1].localeCompare(b[1])||a[0].localeCompare(b[0]));
+selected=-1;render();say("Your tiles are sorted.");
+}
+newGame();
+</script>
+</body>
+</html>
